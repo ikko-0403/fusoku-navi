@@ -40,6 +40,13 @@ async function initSupply(force = false) {
   }
 }
 
+// 厚労省データの「7.-」「エ. -」のような“該当なし”記号は空にし、「A.」「2:」などの頭の記号も外す
+function clean(v) {
+  const s = (v || "").trim();
+  if (!s || /^[0-9A-Za-zア-ン]+[.．:：]?\s*[-－ー]$/.test(s)) return "";
+  return s.replace(/^[0-9A-Za-zア-ン]+(プラス)?[.．:：]\s*/, (m) => (m.includes("プラス") ? "↑" : ""));
+}
+
 function renderSupply(q) {
   if (!supply) { put("supplyBody", hint("供給状況データが読み込めていません。設定を確認してください。")); return []; }
   const groups = searchSupply(supply, q);
@@ -54,7 +61,7 @@ function renderSupply(q) {
           el("span", { class: `badge ${p.level}` }, LEVEL_LABEL[p.level]),
           el("span", { class: "name" }, p.name, p.is_new ? el("span", { class: "new" }, "更新") : null),
           el("span", { class: "detail" },
-            [p.maker, p.category, p.volume, p.reason && `理由：${p.reason}`, p.outlook && `見込み：${p.outlook}`, p.updated && `更新：${p.updated}`]
+            [p.maker, clean(p.category), clean(p.volume), clean(p.reason) && `理由：${clean(p.reason)}`, clean(p.outlook) && `見込み：${clean(p.outlook)}`, p.updated && `更新：${p.updated}`]
               .filter(Boolean).join("　"))
         ))
     )));
