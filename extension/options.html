@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>不足薬ナビ 設定</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { max-width: 640px; margin: 20px auto; padding: 0 16px; }
+    label { display: block; margin: 12px 0 4px; font-weight: 600; }
+    input[type=url], select { width: 100%; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; }
+    fieldset { border: 1px solid var(--line); border-radius: 8px; margin: 16px 0; background: #fff; }
+    #msg { margin-left: 8px; }
+  </style>
+</head>
+<body>
+  <h1>不足薬ナビ 設定</h1>
+
+  <fieldset>
+    <legend>厚労省 供給状況データ</legend>
+    <label for="supplyUrl">データのURL（GitHub Pages）</label>
+    <input id="supplyUrl" type="url" placeholder="https://ユーザー名.github.io/fusoku-navi/data/supply.json">
+  </fieldset>
+
+  <fieldset>
+    <legend>e-mons（自店の在庫・発注）</legend>
+    <label for="emonsUrl">検索URL（検索語の部分を {q} にする）</label>
+    <input id="emonsUrl" type="url" placeholder="https://example.com/search?keyword={q}">
+    <label for="emonsMode">読み方</label>
+    <select id="emonsMode"></select>
+  </fieldset>
+
+  <fieldset>
+    <legend>e-STock（近隣薬局の採用薬・不動薬）</legend>
+    <label for="estockUrl">検索URL（検索語の部分を {q} にする）</label>
+    <input id="estockUrl" type="url" placeholder="https://example.com/stock?drug={q}">
+    <label for="estockMode">読み方</label>
+    <select id="estockMode"></select>
+  </fieldset>
+
+  <button id="save">保存</button><span id="msg"></span>
+  <p class="hint">「タブで開くだけ」以外を選ぶと、そのサイトへのアクセス許可をChromeが確認します。IDやパスワードは保存しません（ブラウザのログイン状態をそのまま使います）。読み取りは表示するだけで、注文や登録の操作は一切しません。</p>
+
+  <script type="module" src="options.js"></script>
+</body>
+</html>
