@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <title>不足薬ナビ</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <form id="search">
+      <input id="q" type="search" placeholder="薬の名前・成分名・YJコード" autocomplete="off" autofocus>
+      <button type="submit">調べる</button>
+    </form>
+    <div class="meta">
+      <span id="dataInfo">データ未読込</span>
+      <a href="#" id="reload">再取得</a> ・ <a href="#" id="openOptions">設定</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="card" id="summaryCard">
+      <h2>まとめ <small>○通常出荷 △限定出荷 ×供給停止</small></h2>
+      <div class="body" id="summaryBody"><p class="hint">薬の名前を入れて「調べる」を押してください。</p></div>
+    </section>
+    <section class="card" id="supplyCard">
+      <h2>厚労省 供給状況</h2>
+      <div class="body" id="supplyBody"><p class="hint">薬の名前を入れて「調べる」を押してください。</p></div>
+    </section>
+    <section class="card" id="emonsCard">
+      <h2>e-mons <small>自店の在庫・発注</small></h2>
+      <div class="body" id="emonsBody"></div>
+    </section>
+    <section class="card" id="estockCard">
+      <h2>e-STock <small>近隣薬局の採用薬・不動薬</small></h2>
+      <div class="body" id="estockBody"></div>
+    </section>
+  </main>
+
+  <script src="page-parser.js"></script>
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

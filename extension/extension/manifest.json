@@ -1,0 +1,13 @@
+{
+  "manifest_version": 3,
+  "name": "不足薬ナビ",
+  "version": "0.3.1",
+  "description": "厚労省の供給状況・e-mons・e-STockを1つのパネルで確認する（読み取り専用）",
+  "action": { "default_title": "不足薬ナビを開く" },
+  "side_panel": { "default_path": "sidepanel.html" },
+  "background": { "service_worker": "background.js" },
+  "options_page": "options.html",
+  "permissions": ["sidePanel", "storage", "scripting"],
+  "host_permissions": ["https://*.github.io/*"],
+  "optional_host_permissions": ["https://*/*", "http://*/*"]
+}
