@@ -141,7 +141,7 @@ function renderSupply(q) {
           el("span", { class: `badge ${p.level}` }, LEVEL_LABEL[p.level]),
           el("span", { class: "name" }, p.name, p.is_new ? el("span", { class: "new" }, "更新") : null),
           el("span", { class: "detail" },
-            [p.maker, clean(p.category), p.price != null && yen(p.price), clean(p.volume), clean(p.reason) && `理由：${clean(p.reason)}`, clean(p.outlook) && `見込み：${clean(p.outlook)}`, p.updated && `更新：${p.updated}`]
+            [p.maker, clean(p.category), p.price != null && (yen(p.price) + (p.price_max != null ? `〜${yen(p.price_max)}` : "")), clean(p.volume), clean(p.reason) && `理由：${clean(p.reason)}`, clean(p.outlook) && `見込み：${clean(p.outlook)}`, p.updated && `更新：${p.updated}`]
               .filter(Boolean).join("　"))
         ))
     )));
@@ -183,7 +183,11 @@ function nameCell(r) {
       r.ge ? el("b", { class: "mk ge" }, "GE") : null,
       r.sen ? el("b", { class: "mk sen", title: r.senFromEmons ? "e-monsの選定療養表示" : "厚労省データの長期収載品" }, "選") : null,
       el("span", {}, r.name)),
-    r.price != null ? el("div", { class: `price${r.price >= HIGH_PRICE ? " high" : ""}` }, yen(r.price), r.price >= HIGH_PRICE ? " 高額" : "") : null);
+    r.price != null ? (() => {
+      const top = r.priceMax ?? r.price;
+      return el("div", { class: `price${top >= HIGH_PRICE ? " high" : ""}`, title: r.priceFrom === "統一名" ? "薬価基準の統一名収載（成分・規格が同じ後発品）の薬価" : "" },
+        yen(r.price), r.priceMax != null ? `〜${yen(r.priceMax)}` : "", top >= HIGH_PRICE ? " 高額" : "");
+    })() : null);
 }
 
 function itemRow(r, s) {

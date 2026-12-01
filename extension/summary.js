@@ -22,7 +22,7 @@ export function buildSummary(q, groups, emons, estock, details) {
   for (const g of groups) {
     const label = `${g.ingredient}　${g.standard}`;
     for (const p of g.products) {
-      rows.push({ group: label, yj: p.yj, name: p.name, level: p.level, isHit: p.isHit, price: p.price, ...marksFromCategory(p.category) });
+      rows.push({ group: label, yj: p.yj, name: p.name, level: p.level, isHit: p.isHit, price: p.price, priceMax: p.price_max, priceFrom: p.price_from, ...marksFromCategory(p.category) });
     }
   }
   const findRow = (name, yj) =>
