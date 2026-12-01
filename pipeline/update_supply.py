@@ -73,6 +73,77 @@ def status_level(status: str) -> str:
     return "unknown"
 
 
+# ---- 薬価基準収載品目リスト（薬価） ------------------------------------
+# 年度ごとのページ（例：https://www.mhlw.go.jp/topics/2026/04/tp20260401-01.html）に
+# 内用薬(_01)・注射薬(_02)・外用薬(_03)・歯科用薬剤(_04)のExcelが並ぶ。ページ上で最初に出るものが最新。
+PRICE_PAGE_TMPL = "https://www.mhlw.go.jp/topics/{y}/04/tp{y}0401-01.html"
+PRICE_KINDS = {"01": "内用薬", "02": "注射薬", "03": "外用薬", "04": "歯科用薬剤"}
+
+
+def find_price_urls() -> list[str]:
+    jst = dt.datetime.now(dt.timezone(dt.timedelta(hours=9)))
+    fy = jst.year if jst.month >= 4 else jst.year - 1
+    for y in (fy, fy - 1):  # 4月の切り替え直後は新年度ページがまだ無いことがある
+        page = PRICE_PAGE_TMPL.format(y=y)
+        try:
+            req = urllib.request.Request(page, headers={"User-Agent": UA})
+            html = urllib.request.urlopen(req, timeout=60).read().decode("utf-8", "replace")
+        except Exception as e:  # noqa: BLE001
+            print(f"price page not available: {page} ({e})")
+            continue
+        links = [urllib.parse.urljoin(page, h) for h in re.findall(r'href="([^"]+\.xlsx)"', html, flags=re.I)]
+        urls = []
+        for kind in PRICE_KINDS:
+            hit = next((u for u in links if re.search(rf"-01_{kind}\.xlsx$", u)), None)
+            if hit:
+                urls.append(hit)
+        if urls:
+            print(f"price page: {page}")
+            return urls
+    raise RuntimeError("薬価基準収載品目リストのExcelが見つかりません")
+
+
+def parse_prices(xlsx: bytes) -> dict[str, dict]:
+    """薬価基準のExcel → {薬価基準収載医薬品コード: {"price": 薬価, "name": 品名}}"""
+    wb = openpyxl.load_workbook(io.BytesIO(xlsx), read_only=True, data_only=True)
+    out: dict[str, dict] = {}
+    for sheet in wb.worksheets:
+        rows = list(sheet.iter_rows(values_only=True))
+        for i, row in enumerate(rows[:30]):
+            heads = [strip_number(c) for c in row]
+            code_col = next((j for j, h in enumerate(heads) if "コード" in h), None)
+            price_col = next((j for j, h in enumerate(heads) if h == "薬価"), None)
+            if price_col is None:
+                price_col = next((j for j, h in enumerate(heads) if "薬価" in h and "コード" not in h and "基準" not in h), None)
+            name_col = next((j for j, h in enumerate(heads) if "品名" in h), None)
+            if code_col is None or price_col is None:
+                continue
+            for r in rows[i + 1 :]:
+                code = norm(r[code_col]) if code_col < len(r) else ""
+                if not re.fullmatch(r"[0-9A-Z]{12}", code):
+                    continue
+                try:
+                    price = float(str(r[price_col]).replace(",", ""))
+                except (TypeError, ValueError):
+                    continue
+                out[code] = {"price": price, "name": norm(r[name_col]) if name_col is not None and name_col < len(r) else ""}
+            break
+    return out
+
+
+def attach_prices(items: list[dict], prices: dict[str, dict]) -> int:
+    """YJコードで薬価を付ける。合わなければ品名で探す。付いた件数を返す。"""
+    by_name = {re.sub(r"\s", "", v["name"]): v["price"] for v in prices.values() if v["name"]}
+    hit = 0
+    for it in items:
+        p = prices.get(it.get("yj", ""))
+        price = p["price"] if p else by_name.get(re.sub(r"\s", "", it.get("name", "")))
+        if price is not None:
+            it["price"] = price
+            hit += 1
+    return hit
+
+
 def find_excel_url() -> str:
     req = urllib.request.Request(PAGE_URL, headers={"User-Agent": UA})
     html = urllib.request.urlopen(req, timeout=60).read().decode("utf-8", "replace")
@@ -141,6 +212,8 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--file", help="手元のExcelを変換する")
     ap.add_argument("--url", help="Excelの直接URL（自動検出がうまくいかない時）")
+    ap.add_argument("--price-file", action="append", help="手元の薬価基準Excel（テスト用・複数可）")
+    ap.add_argument("--no-price", action="store_true", help="薬価を取り込まない")
     ap.add_argument("--out", default=str(OUT_PATH))
     args = ap.parse_args()
 
@@ -153,6 +226,33 @@ def main() -> int:
 
     result = convert(data, src)
     out = Path(args.out)
+
+    # 薬価：取れなかった時は前回のファイルの薬価を使い回す（供給状況の更新は止めない）
+    if not args.no_price:
+        prices: dict[str, dict] = {}
+        try:
+            if args.price_file:
+                for f in args.price_file:
+                    prices.update(parse_prices(Path(f).read_bytes()))
+            else:
+                for u in find_price_urls():
+                    print(f"download price: {u}")
+                    prices.update(parse_prices(download(u)))
+        except Exception as e:  # noqa: BLE001
+            print(f"WARNING: 薬価を取得できませんでした: {e}", file=sys.stderr)
+        if not prices and out.exists():
+            try:
+                old = json.loads(out.read_text(encoding="utf-8"))
+                prices = {x["yj"]: {"price": x["price"], "name": x.get("name", "")} for x in old.get("items", []) if "price" in x and x.get("yj")}
+                print(f"前回の薬価を使います（{len(prices)}件）")
+            except Exception:  # noqa: BLE001
+                pass
+        n = attach_prices(result["items"], prices)
+        result["price_count"] = n
+        print(f"prices: {len(prices)} in list, attached to {n}/{result['count']} items")
+        if prices and n < result["count"] * 0.5:
+            print("WARNING: 薬価が付いた品目が半分未満です。列の判定を確認してください", file=sys.stderr)
+
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     print(f"wrote {out} ({result['count']} items, columns={list(result['columns'])})")
