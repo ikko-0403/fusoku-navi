@@ -103,8 +103,14 @@ def find_price_urls() -> list[str]:
     raise RuntimeError("薬価基準収載品目リストのExcelが見つかりません")
 
 
+def _key(*parts: object) -> str:
+    """成分名・規格の突き合わせ用：全角半角・空白をそろえる"""
+    return "|".join(re.sub(r"[\s‐‑–—−]", "", norm(p)) for p in parts)
+
+
 def parse_prices(xlsx: bytes) -> dict[str, dict]:
-    """薬価基準のExcel → {薬価基準収載医薬品コード: {"price": 薬価, "name": 品名}}"""
+    """薬価基準のExcel → {薬価基準収載医薬品コード: {"price", "name", "spec", "unified"}}
+    spec＝成分名|規格、unified＝品名に「〇〇」（メーカー名）が無い統一名収載の行"""
     wb = openpyxl.load_workbook(io.BytesIO(xlsx), read_only=True, data_only=True)
     out: dict[str, dict] = {}
     for sheet in wb.worksheets:
@@ -116,28 +122,51 @@ def parse_prices(xlsx: bytes) -> dict[str, dict]:
             if price_col is None:
                 price_col = next((j for j, h in enumerate(heads) if "薬価" in h and "コード" not in h and "基準" not in h), None)
             name_col = next((j for j, h in enumerate(heads) if "品名" in h), None)
+            ing_col = next((j for j, h in enumerate(heads) if "成分名" in h), None)
+            std_col = next((j for j, h in enumerate(heads) if h.startswith("規格")), None)
+            # 「先発医薬品」「同一剤形・規格の後発医薬品がある先発医薬品」の列（印があれば先発品）
+            sen_cols = [j for j, h in enumerate(heads) if h.endswith("先発医薬品")]
             if code_col is None or price_col is None:
                 continue
+            cell = lambda r, j: r[j] if j is not None and j < len(r) else ""  # noqa: E731
             for r in rows[i + 1 :]:
-                code = norm(r[code_col]) if code_col < len(r) else ""
+                code = norm(cell(r, code_col))
                 if not re.fullmatch(r"[0-9A-Z]{12}", code):
                     continue
                 try:
-                    price = float(str(r[price_col]).replace(",", ""))
+                    price = float(str(cell(r, price_col)).replace(",", ""))
                 except (TypeError, ValueError):
                     continue
-                out[code] = {"price": price, "name": norm(r[name_col]) if name_col is not None and name_col < len(r) else ""}
+                name = norm(cell(r, name_col))
+                out[code] = {
+                    "price": price, "name": name,
+                    "spec": _key(cell(r, ing_col), cell(r, std_col)) if ing_col is not None and std_col is not None else "",
+                    "unified": "「" not in name and not any(norm(cell(r, j)) for j in sen_cols),
+                }
             break
     return out
 
 
 def attach_prices(items: list[dict], prices: dict[str, dict]) -> int:
-    """YJコードで薬価を付ける。合わなければ品名で探す。付いた件数を返す。"""
+    """薬価を付ける。①YJコード ②品名 ③（後発品のみ）同じ成分名＋規格の統一名収載の行。
+    ③で価格帯が複数ある時は price＝最安、price_max＝最高。付いた件数を返す。"""
     by_name = {re.sub(r"\s", "", v["name"]): v["price"] for v in prices.values() if v["name"]}
+    by_spec: dict[str, set] = {}
+    for v in prices.values():
+        if v.get("unified") and v.get("spec"):
+            by_spec.setdefault(v["spec"], set()).add(v["price"])
     hit = 0
     for it in items:
+        it.pop("price_max", None)
         p = prices.get(it.get("yj", ""))
         price = p["price"] if p else by_name.get(re.sub(r"\s", "", it.get("name", "")))
+        if price is None and "後発" in it.get("category", ""):
+            tiers = sorted(by_spec.get(_key(it.get("ingredient", ""), it.get("standard", "")), ()))
+            if tiers:
+                price = tiers[0]
+                if len(tiers) > 1:
+                    it["price_max"] = tiers[-1]
+                it["price_from"] = "統一名"
         if price is not None:
             it["price"] = price
             hit += 1
@@ -243,7 +272,7 @@ def main() -> int:
         if not prices and out.exists():
             try:
                 old = json.loads(out.read_text(encoding="utf-8"))
-                prices = {x["yj"]: {"price": x["price"], "name": x.get("name", "")} for x in old.get("items", []) if "price" in x and x.get("yj")}
+                prices = {x["yj"]: {"price": x["price"], "name": x.get("name", ""), "spec": "", "unified": False} for x in old.get("items", []) if "price" in x and x.get("yj") and not x.get("price_from")}
                 print(f"前回の薬価を使います（{len(prices)}件）")
             except Exception:  # noqa: BLE001
                 pass
