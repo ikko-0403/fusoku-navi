@@ -22,23 +22,42 @@
   </fieldset>
 
   <fieldset>
-    <legend>e-mons（自店の在庫・発注）</legend>
+    <legend>e-mons（自店の在庫・いつもの卸／系列店の在庫）</legend>
     <label for="emonsUrl">検索URL（検索語の部分を {q} にする）</label>
-    <input id="emonsUrl" type="url" placeholder="https://example.com/search?keyword={q}">
+    <input id="emonsUrl" type="url" placeholder="https://emons.azurewebsites.net/Stock/Inquiry?Year=2026&Month=11&Hinmei={q}&…">
+    <p class="hint">URLの Year=・Month= は、検索のたびに自動で今月に置き換えます。</p>
     <label for="emonsMode">読み方</label>
     <select id="emonsMode"></select>
+    <label for="emonsGroupUrl">系列店在庫のURL（YJコードの部分を {yj} にする）</label>
+    <input id="emonsGroupUrl" type="url" placeholder="https://emons.azurewebsites.net/Group/MonthlyInquiry/{yj}">
+    <label for="emonsGroupStore">見たい系列店の店舗名（e-monsの表示どおり。空なら見に行かない）</label>
+    <input id="emonsGroupStore" type="text" placeholder="伊予レモン薬局" style="width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px">
+    <label for="emonsOrderUrl">いつもの卸のURL（発注方法変更の画面。YJコードの部分を {yj} にする・読むだけ）</label>
+    <input id="emonsOrderUrl" type="url" placeholder="https://emons.azurewebsites.net/Order/OrderingMethodChange/FromDataByYj?yjcode={yj}">
   </fieldset>
 
   <fieldset>
     <legend>e-STock（近隣薬局の採用薬・不動薬）</legend>
-    <label for="estockUrl">検索URL（検索語の部分を {q} にする）</label>
-    <input id="estockUrl" type="url" placeholder="https://example.com/stock?drug={q}">
+    <label for="estockUrl">検索欄のあるページのURL</label>
+    <input id="estockUrl" type="url" placeholder="https://employee.est-aid.com/estock/top_estock.php">
+    <p class="hint">URLに {q} が無い場合は、このページの検索欄に薬の名前を入れて、e-STockの検索ボタンを押して結果を読みます（押すのは検索ボタンだけ）。読み方を「タブで開くだけ」以外にすると動きます。</p>
+    <label for="estockExclude">「近隣」から外す店舗名（自店など）</label>
+    <input id="estockExclude" type="text" placeholder="伊予なの花薬局" style="width:100%;padding:6px 8px;border:1px solid var(--line);border-radius:6px;font-size:13px">
     <label for="estockMode">読み方</label>
     <select id="estockMode"></select>
   </fieldset>
 
   <button id="save">保存</button><span id="msg"></span>
   <p class="hint">「タブで開くだけ」以外を選ぶと、そのサイトへのアクセス許可をChromeが確認します。IDやパスワードは保存しません（ブラウザのログイン状態をそのまま使います）。読み取りは表示するだけで、注文や登録の操作は一切しません。</p>
+
+  <fieldset>
+    <legend>デスクトップのショートカット（全画面で開く）</legend>
+    <p class="hint">デスクトップで右クリック →「新規作成」→「ショートカット」→ 下の文字をそのまま貼り付けて「次へ」→ 名前を「不足ナビ」にして「完了」。ダブルクリックすると、アドレスバーの無い専用ウィンドウで開きます。</p>
+    <textarea id="shortcut" readonly rows="3" style="width:100%;font-size:12px;padding:6px;border:1px solid var(--line);border-radius:6px"></textarea>
+    <button type="button" id="copyShortcut" class="sub">コピー</button>
+    <span id="copyMsg" class="hint"></span>
+    <p class="hint">※ Chrome の場所が違う時（「Program Files (x86)」に入っている等）は、先頭の chrome.exe の場所を書き換えてください。拡張機能を入れ直して ID が変わった時は、作り直してください。</p>
+  </fieldset>
 
   <script type="module" src="options.js"></script>
 </body>

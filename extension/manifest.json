@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "不足薬ナビ",
-  "version": "0.3.0",
+  "version": "0.6.2",
   "description": "厚労省の供給状況・e-mons・e-STockを1つのパネルで確認する（読み取り専用）",
   "action": { "default_title": "不足薬ナビを開く" },
   "side_panel": { "default_path": "sidepanel.html" },

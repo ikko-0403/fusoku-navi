@@ -11,29 +11,38 @@
       <input id="q" type="search" placeholder="薬の名前・成分名・YJコード" autocomplete="off" autofocus>
       <button type="submit">調べる</button>
     </form>
+    <div class="lamp-row">
+      <div id="lamps" class="lamps"></div>
+      <button type="button" id="loginAll" class="login-all">ログイン画面を開く</button>
+    </div>
     <div class="meta">
       <span id="dataInfo">データ未読込</span>
-      <a href="#" id="reload">再取得</a> ・ <a href="#" id="openOptions">設定</a>
+      <a href="#" id="reload">再取得</a> ・ <a href="#" id="openApp">全画面</a> ・ <a href="#" id="openOptions">設定</a> ・ <span class="ver" id="ver"></span>
     </div>
   </header>
 
   <main>
     <section class="card" id="summaryCard">
-      <h2>まとめ <small>○通常出荷 △限定出荷 ×供給停止</small></h2>
+      <h2>まとめ <small>○通常出荷 △限定出荷 ×供給停止　<b class="mk ge">GE</b>後発品 <b class="mk sen">選</b>選定療養　● 自店採用</small></h2>
       <div class="body" id="summaryBody"><p class="hint">薬の名前を入れて「調べる」を押してください。</p></div>
+      <div class="open-buttons">
+        <button type="button" id="openEmons" class="sub" disabled>e-mons 在庫照会を開く</button>
+        <button type="button" id="openEstock" class="sub" disabled>e-STock 検索結果を開く</button>
+      </div>
     </section>
-    <section class="card" id="supplyCard">
-      <h2>厚労省 供給状況</h2>
+
+    <details class="card" id="supplyCard">
+      <summary>厚労省 供給状況の詳細</summary>
       <div class="body" id="supplyBody"><p class="hint">薬の名前を入れて「調べる」を押してください。</p></div>
-    </section>
-    <section class="card" id="emonsCard">
-      <h2>e-mons <small>自店の在庫・発注</small></h2>
+    </details>
+    <details class="card" id="emonsCard">
+      <summary>e-mons 読み取り結果 <small>自店の在庫・卸／系列店の在庫</small></summary>
       <div class="body" id="emonsBody"></div>
-    </section>
-    <section class="card" id="estockCard">
-      <h2>e-STock <small>近隣薬局の採用薬・不動薬</small></h2>
+    </details>
+    <details class="card" id="estockCard">
+      <summary>e-STock 読み取り結果 <small>近隣薬局の採用薬・不動薬</small></summary>
       <div class="body" id="estockBody"></div>
-    </section>
+    </details>
   </main>
 
   <script src="page-parser.js"></script>

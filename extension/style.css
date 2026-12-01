@@ -38,3 +38,83 @@ table.summary td.num { text-align: right; white-space: nowrap; }
 table.summary td.mark { text-align: center; font-size: 15px; font-weight: 700; }
 td.mark.normal { color: var(--ok); } td.mark.limited { color: var(--warn); } td.mark.stopped { color: var(--ng); }
 .muted { color: var(--muted); } .zero { color: var(--ng); font-weight: 600; }
+table.summary tr.group-row td { background: #eef3f1; color: var(--accent); font-weight: 600; padding-top: 6px; border-top: 2px solid var(--accent); }
+table.summary tr.group-row small { color: var(--muted); font-weight: 400; }
+table.summary tr.adopted td:first-child::before { content: "●"; color: var(--accent); font-size: 9px; margin-right: 3px; vertical-align: 1px; }
+.pending { color: var(--warn); font-weight: 600; }
+.lamps { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; font-size: 11px; color: var(--muted); }
+.lamp { display: inline-flex; align-items: center; gap: 4px; cursor: default; }
+.lamp i { width: 9px; height: 9px; border-radius: 50%; background: #c8c6c0; display: inline-block; }
+.lamp.ok i { background: #22c55e; box-shadow: 0 0 4px rgba(34,197,94,.7); }
+.lamp.ng i { background: var(--ng); }
+.lamp.ng { color: var(--ng); font-weight: 600; }
+.lamp.run i { background: #e08a1e; animation: blink 0.9s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: 0.25; } }
+
+/* まとめ表：列幅を固定して、見出しと中身の位置をそろえる */
+table.summary { table-layout: fixed; width: 100%; }
+table.summary col.c-mark { width: 34px; }
+table.summary col.c-num { width: 58px; }
+table.summary col.c-near { width: 104px; }
+table.summary col.c-ws { width: 64px; }
+table.summary th, table.summary td { border-left: 1px solid #cfcdc6; }
+table.summary th:first-child, table.summary td:first-child { border-left: 0; }
+table.summary tr.group-row td { border-left: 0; }
+table.summary th.mark, table.summary th.near { text-align: center; }
+table.summary th.num { text-align: right; padding-right: 6px; }
+table.summary td.num { text-align: right; padding-right: 6px; }
+table.summary td.mark { text-align: center; }
+table.summary td.near { text-align: left; font-size: 11px; line-height: 1.3; }
+.dead { color: #b23b3b; font-size: 10px; font-weight: 600; }
+table.summary th { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+table.summary td:first-child { word-break: break-all; }
+.ver { color: #aaa; }
+
+/* ---- v0.6 ---- */
+.lamp-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.lamp-row .lamps { margin-top: 6px; }
+.login-all { margin-top: 6px; padding: 3px 10px; font-size: 12px; background: #fff; color: var(--accent); border: 1px solid var(--accent); }
+.login-all.need { background: #e08a1e; color: #fff; border-color: #e08a1e; animation: pulse 1.4s ease-in-out infinite; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 4px rgba(224,138,30,.25); } }
+
+/* 詳細カード（折りたたみ） */
+details.card > summary { cursor: pointer; padding: 7px 10px; font-weight: 600; font-size: 13px; list-style: none; }
+details.card > summary::-webkit-details-marker { display: none; }
+details.card > summary::before { content: "▶"; font-size: 10px; margin-right: 6px; color: var(--muted); }
+details.card[open] > summary::before { content: "▼"; }
+details.card[open] > summary { border-bottom: 1px solid var(--line); }
+details.card > summary small { font-weight: 400; color: var(--muted); font-size: 11px; }
+
+/* 表の下のボタン */
+.open-buttons { display: flex; gap: 8px; padding: 8px 10px 10px; flex-wrap: wrap; }
+.open-buttons button { flex: 1; min-width: 140px; }
+button:disabled { opacity: .45; cursor: default; }
+
+/* 品名欄：● GE/選 品名 ／ 薬価 */
+table.summary tr.adopted td:first-child::before { content: none; }
+.name-cell .nm { display: flex; align-items: baseline; gap: 3px; flex-wrap: wrap; }
+.name-cell .dot { color: var(--accent); font-size: 10px; }
+.mk { display: inline-block; font-size: 9.5px; line-height: 1; padding: 2px 3px; border-radius: 3px; font-weight: 700; vertical-align: 1px; }
+.mk.ge { background: #e3f1ff; color: #1f5fa8; border: 1px solid #a9cdf3; }
+.mk.sen { background: #fff1e0; color: #b35a00; border: 1px solid #f2c48e; }
+.price { font-size: 10.5px; color: var(--muted); margin-top: 1px; }
+.price.high { color: var(--ng); font-weight: 700; }
+
+/* 規格・他メーカーの折りたたみ */
+table.summary tr.group-row, table.summary tr.others-row { cursor: pointer; user-select: none; }
+table.summary tr.others-row td { background: #faf9f6; color: var(--muted); font-size: 11.5px; padding-left: 14px; border-left: 0; }
+.tw { display: inline-block; width: 14px; font-size: 9px; color: var(--muted); }
+.warn { color: var(--warn); }
+table.summary td.ws { font-size: 11px; text-align: center; word-break: break-all; }
+.note { font-size: 10.5px; color: var(--muted); margin: 6px 0 0; }
+
+/* 全画面（アプリ）表示 */
+body.app { font-size: 14px; }
+body.app header, body.app main { max-width: 1200px; margin: 0 auto; }
+body.app table.summary col.c-mark { width: 48px; }
+body.app table.summary col.c-num { width: 90px; }
+body.app table.summary col.c-ws { width: 110px; }
+body.app table.summary col.c-near { width: 220px; }
+body.app table.summary th { font-size: 12.5px; }
+body.app .price { font-size: 12px; }
+body.app .mk { font-size: 11px; }
